@@ -1,3 +1,7 @@
+## 2.13.0 (Estrelio fork)
+
+* Enables ExoPlayer decoder fallback (`DefaultRenderersFactory.setEnableDecoderFallback(true)`) for both the texture and the platform view player.
+
 ## 2.13.0
 
 * Converts native implementation code to Kotlin.

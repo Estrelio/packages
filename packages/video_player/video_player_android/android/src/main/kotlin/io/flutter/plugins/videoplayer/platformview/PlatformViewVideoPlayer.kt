@@ -16,6 +16,7 @@ import io.flutter.plugins.videoplayer.VideoAsset
 import io.flutter.plugins.videoplayer.VideoPlayer
 import io.flutter.plugins.videoplayer.VideoPlayerCallbacks
 import io.flutter.plugins.videoplayer.VideoPlayerOptions
+import io.flutter.plugins.videoplayer.createDecoderFallbackRenderersFactory
 import io.flutter.view.TextureRegistry.SurfaceProducer
 import kotlin.math.min
 
@@ -60,6 +61,8 @@ constructor(
     ): PlatformViewVideoPlayer {
       return PlatformViewVideoPlayer(events, asset.mediaItem, options) {
         val builder = ExoPlayer.Builder(context)
+        // ExoPlayer then tries the next decoder when one fails to initialize.
+        builder.setRenderersFactory(createDecoderFallbackRenderersFactory(context))
         val backBufferDurationMs = options.backBufferDurationMs
         if (backBufferDurationMs != null) {
           require(backBufferDurationMs >= 0) { "backBufferDurationMs must be at least 0" }

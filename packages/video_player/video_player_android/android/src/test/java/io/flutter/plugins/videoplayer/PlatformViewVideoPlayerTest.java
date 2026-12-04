@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import io.flutter.plugins.videoplayer.platformview.PlatformViewVideoPlayer;
 import org.junit.Before;
@@ -65,6 +66,38 @@ public final class PlatformViewVideoPlayerTest {
       assertEquals(1, mockedBuilder.constructed().size());
       ExoPlayer.Builder builderMock = mockedBuilder.constructed().get(0);
       verify(builderMock).setLoadControl(any());
+      player.dispose();
+    }
+  }
+
+  @OptIn(markerClass = UnstableApi.class)
+  @Test
+  public void create_enablesDecoderFallbackOnTheRenderersFactory() {
+    Context mockContext = mock(Context.class);
+    VideoPlayerOptions options = new VideoPlayerOptions();
+
+    try (MockedConstruction<DefaultRenderersFactory> mockedFactory =
+            mockConstruction(
+                DefaultRenderersFactory.class,
+                (mock, context) -> when(mock.setEnableDecoderFallback(true)).thenReturn(mock));
+        MockedConstruction<ExoPlayer.Builder> mockedBuilder =
+            mockConstruction(
+                ExoPlayer.Builder.class,
+                (mock, context) -> {
+                  when(mock.setTrackSelector(any())).thenReturn(mock);
+                  when(mock.setMediaSourceFactory(any())).thenReturn(mock);
+                  when(mock.build()).thenReturn(mockExoPlayer);
+                })) {
+
+      PlatformViewVideoPlayer player =
+          PlatformViewVideoPlayer.Companion.create(
+              mockContext, mockEvents, fakeVideoAsset, options);
+
+      assertEquals(1, mockedFactory.constructed().size());
+      DefaultRenderersFactory factoryMock = mockedFactory.constructed().get(0);
+      verify(factoryMock).setEnableDecoderFallback(true);
+      assertEquals(1, mockedBuilder.constructed().size());
+      verify(mockedBuilder.constructed().get(0)).setRenderersFactory(factoryMock);
       player.dispose();
     }
   }

@@ -222,6 +222,16 @@ enum SK2SubscriptionPeriodUnitMessage: Int, CaseIterable {
   case year = 3
 }
 
+/// The state of a subscription.
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalstate
+enum SK2SubscriptionStateMessage: Int, CaseIterable {
+  case subscribed = 0
+  case expired = 1
+  case inBillingRetryPeriod = 2
+  case inGracePeriod = 3
+  case revoked = 4
+}
+
 enum SK2ProductPurchaseResultMessage: Int, CaseIterable {
   case success = 0
   case unverified = 1
@@ -398,6 +408,126 @@ struct SK2SubscriptionInfoMessage: Hashable, CustomStringConvertible {
   public var description: String {
     return
       "SK2SubscriptionInfoMessage(promotionalOffers: \(String(describing: promotionalOffers)), subscriptionGroupID: \(String(describing: subscriptionGroupID)), subscriptionPeriod: \(String(describing: subscriptionPeriod)))"
+  }
+}
+
+/// A Pigeon message class representing a RenewalInfo
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalinfo
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SK2SubscriptionRenewalInfoMessage: Hashable, CustomStringConvertible {
+  /// The product identifier of the subscription the customer currently has.
+  var currentProductID: String
+  /// The product identifier of the subscription that renews next. It is the
+  /// current product when the customer has not chosen another product in the
+  /// subscription group, as StoreKitTest reports it, and it can be null.
+  var autoRenewPreference: String? = nil
+  /// Whether the subscription renews automatically.
+  var willAutoRenew: Bool
+  /// The date the subscription renews, in milliseconds since epoch, when the
+  /// OS provides it.
+  var renewalDate: Int64? = nil
+  /// The original transaction identifier of the subscription.
+  var originalTransactionID: Int64
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SK2SubscriptionRenewalInfoMessage? {
+    let currentProductID = pigeonVar_list[0] as! String
+    let autoRenewPreference: String? = nilOrValue(pigeonVar_list[1])
+    let willAutoRenew = pigeonVar_list[2] as! Bool
+    let renewalDate: Int64? = nilOrValue(pigeonVar_list[3])
+    let originalTransactionID = pigeonVar_list[4] as! Int64
+
+    return SK2SubscriptionRenewalInfoMessage(
+      currentProductID: currentProductID,
+      autoRenewPreference: autoRenewPreference,
+      willAutoRenew: willAutoRenew,
+      renewalDate: renewalDate,
+      originalTransactionID: originalTransactionID
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      currentProductID,
+      autoRenewPreference,
+      willAutoRenew,
+      renewalDate,
+      originalTransactionID,
+    ]
+  }
+  static func == (lhs: SK2SubscriptionRenewalInfoMessage, rhs: SK2SubscriptionRenewalInfoMessage)
+    -> Bool
+  {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return StoreKit2MessagesPigeonInternal.deepEquals(lhs.currentProductID, rhs.currentProductID)
+      && StoreKit2MessagesPigeonInternal.deepEquals(
+        lhs.autoRenewPreference, rhs.autoRenewPreference)
+      && StoreKit2MessagesPigeonInternal.deepEquals(lhs.willAutoRenew, rhs.willAutoRenew)
+      && StoreKit2MessagesPigeonInternal.deepEquals(lhs.renewalDate, rhs.renewalDate)
+      && StoreKit2MessagesPigeonInternal.deepEquals(
+        lhs.originalTransactionID, rhs.originalTransactionID)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SK2SubscriptionRenewalInfoMessage")
+    StoreKit2MessagesPigeonInternal.deepHash(value: currentProductID, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: autoRenewPreference, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: willAutoRenew, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: renewalDate, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: originalTransactionID, hasher: &hasher)
+  }
+
+  public var description: String {
+    return
+      "SK2SubscriptionRenewalInfoMessage(currentProductID: \(String(describing: currentProductID)), autoRenewPreference: \(String(describing: autoRenewPreference)), willAutoRenew: \(String(describing: willAutoRenew)), renewalDate: \(String(describing: renewalDate)), originalTransactionID: \(String(describing: originalTransactionID)))"
+  }
+}
+
+/// A Pigeon message class representing a Status
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status-swift.struct
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct SK2SubscriptionStatusMessage: Hashable, CustomStringConvertible {
+  /// The state of the subscription.
+  var state: SK2SubscriptionStateMessage
+  /// The renewal information, when StoreKit verified it.
+  var renewalInfo: SK2SubscriptionRenewalInfoMessage? = nil
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> SK2SubscriptionStatusMessage? {
+    let state = pigeonVar_list[0] as! SK2SubscriptionStateMessage
+    let renewalInfo: SK2SubscriptionRenewalInfoMessage? = nilOrValue(pigeonVar_list[1])
+
+    return SK2SubscriptionStatusMessage(
+      state: state,
+      renewalInfo: renewalInfo
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      state,
+      renewalInfo,
+    ]
+  }
+  static func == (lhs: SK2SubscriptionStatusMessage, rhs: SK2SubscriptionStatusMessage) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return StoreKit2MessagesPigeonInternal.deepEquals(lhs.state, rhs.state)
+      && StoreKit2MessagesPigeonInternal.deepEquals(lhs.renewalInfo, rhs.renewalInfo)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("SK2SubscriptionStatusMessage")
+    StoreKit2MessagesPigeonInternal.deepHash(value: state, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: renewalInfo, hasher: &hasher)
+  }
+
+  public var description: String {
+    return
+      "SK2SubscriptionStatusMessage(state: \(String(describing: state)), renewalInfo: \(String(describing: renewalInfo)))"
   }
 }
 
@@ -714,6 +844,8 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
   var receiptData: String? = nil
   var error: SK2ErrorMessage? = nil
   var jsonRepresentation: String? = nil
+  /// The identifier of the subscription group of an auto-renewable subscription.
+  var subscriptionGroupID: String? = nil
   /// The status of this purchase transaction.
   /// Set by native side to communicate the result state to Dart layer.
   var status: SK2PurchaseStatusMessage
@@ -730,7 +862,8 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
     let receiptData: String? = nilOrValue(pigeonVar_list[7])
     let error: SK2ErrorMessage? = nilOrValue(pigeonVar_list[8])
     let jsonRepresentation: String? = nilOrValue(pigeonVar_list[9])
-    let status = pigeonVar_list[10] as! SK2PurchaseStatusMessage
+    let subscriptionGroupID: String? = nilOrValue(pigeonVar_list[10])
+    let status = pigeonVar_list[11] as! SK2PurchaseStatusMessage
 
     return SK2TransactionMessage(
       id: id,
@@ -743,6 +876,7 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
       receiptData: receiptData,
       error: error,
       jsonRepresentation: jsonRepresentation,
+      subscriptionGroupID: subscriptionGroupID,
       status: status
     )
   }
@@ -758,6 +892,7 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
       receiptData,
       error,
       jsonRepresentation,
+      subscriptionGroupID,
       status,
     ]
   }
@@ -775,6 +910,8 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.receiptData, rhs.receiptData)
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.error, rhs.error)
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.jsonRepresentation, rhs.jsonRepresentation)
+      && StoreKit2MessagesPigeonInternal.deepEquals(
+        lhs.subscriptionGroupID, rhs.subscriptionGroupID)
       && StoreKit2MessagesPigeonInternal.deepEquals(lhs.status, rhs.status)
   }
 
@@ -790,12 +927,13 @@ struct SK2TransactionMessage: Hashable, CustomStringConvertible {
     StoreKit2MessagesPigeonInternal.deepHash(value: receiptData, hasher: &hasher)
     StoreKit2MessagesPigeonInternal.deepHash(value: error, hasher: &hasher)
     StoreKit2MessagesPigeonInternal.deepHash(value: jsonRepresentation, hasher: &hasher)
+    StoreKit2MessagesPigeonInternal.deepHash(value: subscriptionGroupID, hasher: &hasher)
     StoreKit2MessagesPigeonInternal.deepHash(value: status, hasher: &hasher)
   }
 
   public var description: String {
     return
-      "SK2TransactionMessage(id: \(String(describing: id)), originalId: \(String(describing: originalId)), productId: \(String(describing: productId)), purchaseDate: \(String(describing: purchaseDate)), expirationDate: \(String(describing: expirationDate)), purchasedQuantity: \(String(describing: purchasedQuantity)), appAccountToken: \(String(describing: appAccountToken)), receiptData: \(String(describing: receiptData)), error: \(String(describing: error)), jsonRepresentation: \(String(describing: jsonRepresentation)), status: \(String(describing: status)))"
+      "SK2TransactionMessage(id: \(String(describing: id)), originalId: \(String(describing: originalId)), productId: \(String(describing: productId)), purchaseDate: \(String(describing: purchaseDate)), expirationDate: \(String(describing: expirationDate)), purchasedQuantity: \(String(describing: purchasedQuantity)), appAccountToken: \(String(describing: appAccountToken)), receiptData: \(String(describing: receiptData)), error: \(String(describing: error)), jsonRepresentation: \(String(describing: jsonRepresentation)), subscriptionGroupID: \(String(describing: subscriptionGroupID)), status: \(String(describing: status)))"
   }
 }
 
@@ -876,34 +1014,44 @@ private class StoreKit2MessagesPigeonCodecReader: FlutterStandardReader {
     case 133:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return SK2ProductPurchaseResultMessage(rawValue: enumResultAsInt)
+        return SK2SubscriptionStateMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 134:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return SK2PurchaseStatusMessage(rawValue: enumResultAsInt)
+        return SK2ProductPurchaseResultMessage(rawValue: enumResultAsInt)
       }
       return nil
     case 135:
-      return SK2SubscriptionOfferMessage.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return SK2PurchaseStatusMessage(rawValue: enumResultAsInt)
+      }
+      return nil
     case 136:
-      return SK2SubscriptionPeriodMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionOfferMessage.fromList(self.readValue() as! [Any?])
     case 137:
-      return SK2SubscriptionInfoMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionPeriodMessage.fromList(self.readValue() as! [Any?])
     case 138:
-      return SK2ProductMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionInfoMessage.fromList(self.readValue() as! [Any?])
     case 139:
-      return SK2PriceLocaleMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionRenewalInfoMessage.fromList(self.readValue() as! [Any?])
     case 140:
-      return SK2SubscriptionOfferSignatureMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionStatusMessage.fromList(self.readValue() as! [Any?])
     case 141:
-      return SK2SubscriptionOfferPurchaseMessage.fromList(self.readValue() as! [Any?])
+      return SK2ProductMessage.fromList(self.readValue() as! [Any?])
     case 142:
-      return SK2ProductPurchaseOptionsMessage.fromList(self.readValue() as! [Any?])
+      return SK2PriceLocaleMessage.fromList(self.readValue() as! [Any?])
     case 143:
-      return SK2TransactionMessage.fromList(self.readValue() as! [Any?])
+      return SK2SubscriptionOfferSignatureMessage.fromList(self.readValue() as! [Any?])
     case 144:
+      return SK2SubscriptionOfferPurchaseMessage.fromList(self.readValue() as! [Any?])
+    case 145:
+      return SK2ProductPurchaseOptionsMessage.fromList(self.readValue() as! [Any?])
+    case 146:
+      return SK2TransactionMessage.fromList(self.readValue() as! [Any?])
+    case 147:
       return SK2ErrorMessage.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -925,41 +1073,50 @@ private class StoreKit2MessagesPigeonCodecWriter: FlutterStandardWriter {
     } else if let value = value as? SK2SubscriptionPeriodUnitMessage {
       super.writeByte(132)
       super.writeValue(value.rawValue)
-    } else if let value = value as? SK2ProductPurchaseResultMessage {
+    } else if let value = value as? SK2SubscriptionStateMessage {
       super.writeByte(133)
       super.writeValue(value.rawValue)
-    } else if let value = value as? SK2PurchaseStatusMessage {
+    } else if let value = value as? SK2ProductPurchaseResultMessage {
       super.writeByte(134)
       super.writeValue(value.rawValue)
-    } else if let value = value as? SK2SubscriptionOfferMessage {
+    } else if let value = value as? SK2PurchaseStatusMessage {
       super.writeByte(135)
-      super.writeValue(value.toList())
-    } else if let value = value as? SK2SubscriptionPeriodMessage {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? SK2SubscriptionOfferMessage {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2SubscriptionInfoMessage {
+    } else if let value = value as? SK2SubscriptionPeriodMessage {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2ProductMessage {
+    } else if let value = value as? SK2SubscriptionInfoMessage {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2PriceLocaleMessage {
+    } else if let value = value as? SK2SubscriptionRenewalInfoMessage {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2SubscriptionOfferSignatureMessage {
+    } else if let value = value as? SK2SubscriptionStatusMessage {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2SubscriptionOfferPurchaseMessage {
+    } else if let value = value as? SK2ProductMessage {
       super.writeByte(141)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2ProductPurchaseOptionsMessage {
+    } else if let value = value as? SK2PriceLocaleMessage {
       super.writeByte(142)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2TransactionMessage {
+    } else if let value = value as? SK2SubscriptionOfferSignatureMessage {
       super.writeByte(143)
       super.writeValue(value.toList())
-    } else if let value = value as? SK2ErrorMessage {
+    } else if let value = value as? SK2SubscriptionOfferPurchaseMessage {
       super.writeByte(144)
+      super.writeValue(value.toList())
+    } else if let value = value as? SK2ProductPurchaseOptionsMessage {
+      super.writeByte(145)
+      super.writeValue(value.toList())
+    } else if let value = value as? SK2TransactionMessage {
+      super.writeByte(146)
+      super.writeValue(value.toList())
+    } else if let value = value as? SK2ErrorMessage {
+      super.writeByte(147)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -997,8 +1154,9 @@ protocol InAppPurchase2API {
   func transactions(completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
   func unfinishedTransactions(
     completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
-  func currentEntitlements(
-    completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
+  func currentEntitlements(completion: @escaping (Result<[SK2TransactionMessage], Error>) -> Void)
+  func subscriptionStatuses(
+    groupID: String, completion: @escaping (Result<[SK2SubscriptionStatusMessage], Error>) -> Void)
   func finish(id: Int64, completion: @escaping (Result<Void, Error>) -> Void)
   func startListeningToTransactions() throws
   func stopListeningToTransactions() throws
@@ -1169,6 +1327,26 @@ class InAppPurchase2APISetup {
       }
     } else {
       currentEntitlementsChannel.setMessageHandler(nil)
+    }
+    let subscriptionStatusesChannel = FlutterBasicMessageChannel(
+      name:
+        "dev.flutter.pigeon.in_app_purchase_storekit.InAppPurchase2API.subscriptionStatuses\(channelSuffix)",
+      binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      subscriptionStatusesChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let groupIDArg = args[0] as! String
+        api.subscriptionStatuses(groupID: groupIDArg) { result in
+          switch result {
+          case .success(let res):
+            reply(wrapResult(res))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      subscriptionStatusesChannel.setMessageHandler(nil)
     }
     let finishChannel = FlutterBasicMessageChannel(
       name: "dev.flutter.pigeon.in_app_purchase_storekit.InAppPurchase2API.finish\(channelSuffix)",

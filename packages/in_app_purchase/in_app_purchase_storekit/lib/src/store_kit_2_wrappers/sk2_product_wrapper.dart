@@ -148,6 +148,20 @@ class SK2SubscriptionInfo {
 
   /// The duration that this subscription lasts before auto-renewing.
   final SK2SubscriptionPeriod subscriptionPeriod;
+
+  /// Wrapper for StoreKit2's Product.SubscriptionInfo.status(for:)
+  /// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status(for:)
+  /// Returns the status of each subscription in the subscription group with
+  /// the given [subscriptionGroupID]. A status whose renewal info StoreKit
+  /// could not verify has no [SK2SubscriptionStatus.renewalInfo].
+  static Future<List<SK2SubscriptionStatus>> status(String subscriptionGroupID) async {
+    final List<SK2SubscriptionStatusMessage> messages = await hostApi2.subscriptionStatuses(
+      subscriptionGroupID,
+    );
+    return messages
+        .map((SK2SubscriptionStatusMessage message) => message.convertFromPigeon())
+        .toList();
+  }
 }
 
 extension on SK2SubscriptionInfoMessage {
@@ -158,6 +172,107 @@ extension on SK2SubscriptionInfoMessage {
           .map((SK2SubscriptionOfferMessage offer) => offer.convertFromPigeon())
           .toList(),
       subscriptionPeriod: subscriptionPeriod.convertFromPigeon(),
+    );
+  }
+}
+
+/// A wrapper around StoreKit2's RenewalState
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalstate
+/// The state of a subscription.
+enum SK2SubscriptionState {
+  /// The subscription is active.
+  subscribed,
+
+  /// The subscription has expired.
+  expired,
+
+  /// The subscription is in the billing retry period.
+  inBillingRetryPeriod,
+
+  /// The subscription is in the billing grace period.
+  inGracePeriod,
+
+  /// The App Store revoked the subscription.
+  revoked,
+}
+
+extension on SK2SubscriptionStateMessage {
+  SK2SubscriptionState convertFromPigeon() {
+    return switch (this) {
+      SK2SubscriptionStateMessage.subscribed => SK2SubscriptionState.subscribed,
+      SK2SubscriptionStateMessage.expired => SK2SubscriptionState.expired,
+      SK2SubscriptionStateMessage.inBillingRetryPeriod => SK2SubscriptionState.inBillingRetryPeriod,
+      SK2SubscriptionStateMessage.inGracePeriod => SK2SubscriptionState.inGracePeriod,
+      SK2SubscriptionStateMessage.revoked => SK2SubscriptionState.revoked,
+    };
+  }
+}
+
+/// A wrapper around StoreKit2's RenewalInfo
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalinfo
+/// Information about the renewal of an auto-renewable subscription.
+class SK2SubscriptionRenewalInfo {
+  /// Creates a new instance of [SK2SubscriptionRenewalInfo]
+  const SK2SubscriptionRenewalInfo({
+    required this.currentProductID,
+    this.autoRenewPreference,
+    required this.willAutoRenew,
+    this.renewalDate,
+    required this.originalTransactionId,
+  });
+
+  /// The product identifier of the subscription the customer currently has.
+  final String currentProductID;
+
+  /// The product identifier of the subscription that renews next. It is the
+  /// current product when the customer has not chosen another product in the
+  /// subscription group, as StoreKitTest reports it, and it can be null.
+  final String? autoRenewPreference;
+
+  /// Whether the subscription renews automatically.
+  final bool willAutoRenew;
+
+  /// The date the subscription renews, when the OS provides it.
+  ///
+  /// Milliseconds since epoch.
+  final String? renewalDate;
+
+  /// The original transaction identifier of the subscription, which is
+  /// [SK2Transaction.originalId] of its transactions.
+  final String originalTransactionId;
+}
+
+extension on SK2SubscriptionRenewalInfoMessage {
+  SK2SubscriptionRenewalInfo convertFromPigeon() {
+    return SK2SubscriptionRenewalInfo(
+      currentProductID: currentProductID,
+      autoRenewPreference: autoRenewPreference,
+      willAutoRenew: willAutoRenew,
+      renewalDate: renewalDate?.toString(),
+      originalTransactionId: originalTransactionID.toString(),
+    );
+  }
+}
+
+/// A wrapper around StoreKit2's Status
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status-swift.struct
+/// The status of an auto-renewable subscription.
+class SK2SubscriptionStatus {
+  /// Creates a new instance of [SK2SubscriptionStatus]
+  const SK2SubscriptionStatus({required this.state, this.renewalInfo});
+
+  /// The state of the subscription.
+  final SK2SubscriptionState state;
+
+  /// The renewal information, when StoreKit verified it.
+  final SK2SubscriptionRenewalInfo? renewalInfo;
+}
+
+extension on SK2SubscriptionStatusMessage {
+  SK2SubscriptionStatus convertFromPigeon() {
+    return SK2SubscriptionStatus(
+      state: state.convertFromPigeon(),
+      renewalInfo: renewalInfo?.convertFromPigeon(),
     );
   }
 }

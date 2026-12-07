@@ -800,5 +800,123 @@ void main() {
       expect(transactions.first.appAccountToken, isNotNull);
       expect(transactions.first.appAccountToken, 'fake_app_account_token');
     });
+
+    test('should expose subscriptionGroupID in current entitlements', () async {
+      setInAppPurchaseHostApis(api2: fakeStoreKit2Platform);
+      fakeStoreKit2Platform.currentEntitlementsList = <SK2TransactionMessage>[
+        SK2TransactionMessage(
+          id: 123,
+          originalId: 123,
+          productId: 'product_id',
+          subscriptionGroupID: 'group1',
+          status: SK2PurchaseStatusMessage.purchased,
+        ),
+      ];
+
+      final List<SK2Transaction> transactions = await SK2Transaction.currentEntitlements();
+
+      expect(transactions.single.subscriptionGroupID, 'group1');
+    });
+  });
+
+  group('subscription statuses', () {
+    late FakeStoreKit2Platform fakeStoreKit2Platform;
+
+    setUp(() {
+      fakeStoreKit2Platform = FakeStoreKit2Platform();
+      fakeStoreKit2Platform.reset();
+      setInAppPurchaseHostApis(api2: fakeStoreKit2Platform);
+    });
+
+    test('asks the host for the statuses of the given group', () async {
+      await SK2SubscriptionInfo.status('group1');
+
+      expect(fakeStoreKit2Platform.requestedSubscriptionGroupIDs, <String>['group1']);
+    });
+
+    test('converts the state and the renewal info of a status', () async {
+      fakeStoreKit2Platform.subscriptionStatusesByGroup['group1'] = <SK2SubscriptionStatusMessage>[
+        SK2SubscriptionStatusMessage(
+          state: SK2SubscriptionStateMessage.subscribed,
+          renewalInfo: SK2SubscriptionRenewalInfoMessage(
+            currentProductID: 'gold',
+            autoRenewPreference: 'silver',
+            willAutoRenew: true,
+            renewalDate: 1798761600000,
+            originalTransactionID: 321,
+          ),
+        ),
+      ];
+
+      final List<SK2SubscriptionStatus> statuses = await SK2SubscriptionInfo.status('group1');
+
+      expect(statuses, hasLength(1));
+      expect(statuses.single.state, SK2SubscriptionState.subscribed);
+      final SK2SubscriptionRenewalInfo? renewalInfo = statuses.single.renewalInfo;
+      expect(renewalInfo, isNotNull);
+      expect(renewalInfo!.currentProductID, 'gold');
+      expect(renewalInfo.autoRenewPreference, 'silver');
+      expect(renewalInfo.willAutoRenew, isTrue);
+      expect(renewalInfo.renewalDate, '1798761600000');
+      expect(renewalInfo.originalTransactionId, '321');
+    });
+
+    test('keeps a status without renewal info and an absent renewal date', () async {
+      fakeStoreKit2Platform.subscriptionStatusesByGroup['group1'] = <SK2SubscriptionStatusMessage>[
+        SK2SubscriptionStatusMessage(state: SK2SubscriptionStateMessage.expired),
+        SK2SubscriptionStatusMessage(
+          state: SK2SubscriptionStateMessage.inGracePeriod,
+          renewalInfo: SK2SubscriptionRenewalInfoMessage(
+            currentProductID: 'gold',
+            willAutoRenew: false,
+            originalTransactionID: 321,
+          ),
+        ),
+      ];
+
+      final List<SK2SubscriptionStatus> statuses = await SK2SubscriptionInfo.status('group1');
+
+      expect(statuses.first.state, SK2SubscriptionState.expired);
+      expect(statuses.first.renewalInfo, isNull);
+      expect(statuses.last.state, SK2SubscriptionState.inGracePeriod);
+      expect(statuses.last.renewalInfo!.autoRenewPreference, isNull);
+      expect(statuses.last.renewalInfo!.renewalDate, isNull);
+      expect(statuses.last.renewalInfo!.willAutoRenew, isFalse);
+    });
+
+    test('maps every state', () async {
+      fakeStoreKit2Platform.subscriptionStatusesByGroup['group1'] = SK2SubscriptionStateMessage
+          .values
+          .map((SK2SubscriptionStateMessage state) => SK2SubscriptionStatusMessage(state: state))
+          .toList();
+
+      final List<SK2SubscriptionStatus> statuses = await SK2SubscriptionInfo.status('group1');
+
+      expect(
+        statuses.map((SK2SubscriptionStatus status) => status.state),
+        SK2SubscriptionState.values,
+      );
+    });
+
+    test('returns no statuses for a group without subscriptions', () async {
+      expect(await SK2SubscriptionInfo.status('unknown'), isEmpty);
+    });
+
+    test('forwards the host error', () async {
+      fakeStoreKit2Platform.subscriptionStatusesException = PlatformException(
+        code: 'storekit2_subscription_statuses_error',
+      );
+
+      expect(
+        () => SK2SubscriptionInfo.status('group1'),
+        throwsA(
+          isA<PlatformException>().having(
+            (PlatformException e) => e.code,
+            'code',
+            'storekit2_subscription_statuses_error',
+          ),
+        ),
+      );
+    });
   });
 }

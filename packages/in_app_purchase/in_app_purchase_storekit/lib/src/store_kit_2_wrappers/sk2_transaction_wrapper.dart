@@ -143,6 +143,7 @@ extension on SK2TransactionMessage {
       expirationDate: _secondsToMillisecondsSinceEpochString(expirationDate),
       quantity: purchasedQuantity,
       appAccountToken: appAccountToken,
+      subscriptionGroupID: subscriptionGroupID,
       receiptData: receiptData,
       jsonRepresentation: jsonRepresentation,
     );

@@ -128,6 +128,16 @@ enum SK2SubscriptionOfferPaymentModeMessage { payAsYouGo, payUpFront, freeTrial 
 
 enum SK2SubscriptionPeriodUnitMessage { day, week, month, year }
 
+/// The state of a subscription.
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalstate
+enum SK2SubscriptionStateMessage {
+  subscribed,
+  expired,
+  inBillingRetryPeriod,
+  inGracePeriod,
+  revoked,
+}
+
 enum SK2ProductPurchaseResultMessage { success, unverified, userCancelled, pending }
 
 /// The status of a purchase transaction.
@@ -316,6 +326,135 @@ class SK2SubscriptionInfoMessage {
   @override
   String toString() {
     return 'SK2SubscriptionInfoMessage(promotionalOffers: $promotionalOffers, subscriptionGroupID: $subscriptionGroupID, subscriptionPeriod: $subscriptionPeriod)';
+  }
+}
+
+/// A Pigeon message class representing a RenewalInfo
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalinfo
+class SK2SubscriptionRenewalInfoMessage {
+  SK2SubscriptionRenewalInfoMessage({
+    required this.currentProductID,
+    this.autoRenewPreference,
+    required this.willAutoRenew,
+    this.renewalDate,
+    required this.originalTransactionID,
+  });
+
+  /// The product identifier of the subscription the customer currently has.
+  String currentProductID;
+
+  /// The product identifier of the subscription that renews next. It is the
+  /// current product when the customer has not chosen another product in the
+  /// subscription group, as StoreKitTest reports it, and it can be null.
+  String? autoRenewPreference;
+
+  /// Whether the subscription renews automatically.
+  bool willAutoRenew;
+
+  /// The date the subscription renews, in milliseconds since epoch, when the
+  /// OS provides it.
+  int? renewalDate;
+
+  /// The original transaction identifier of the subscription.
+  int originalTransactionID;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      currentProductID,
+      autoRenewPreference,
+      willAutoRenew,
+      renewalDate,
+      originalTransactionID,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SK2SubscriptionRenewalInfoMessage decode(Object result) {
+    result as List<Object?>;
+    return SK2SubscriptionRenewalInfoMessage(
+      currentProductID: result[0]! as String,
+      autoRenewPreference: result[1] as String?,
+      willAutoRenew: result[2]! as bool,
+      renewalDate: result[3] as int?,
+      originalTransactionID: result[4]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SK2SubscriptionRenewalInfoMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(currentProductID, other.currentProductID) &&
+        _deepEquals(autoRenewPreference, other.autoRenewPreference) &&
+        _deepEquals(willAutoRenew, other.willAutoRenew) &&
+        _deepEquals(renewalDate, other.renewalDate) &&
+        _deepEquals(originalTransactionID, other.originalTransactionID);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SK2SubscriptionRenewalInfoMessage(currentProductID: $currentProductID, autoRenewPreference: $autoRenewPreference, willAutoRenew: $willAutoRenew, renewalDate: $renewalDate, originalTransactionID: $originalTransactionID)';
+  }
+}
+
+/// A Pigeon message class representing a Status
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status-swift.struct
+class SK2SubscriptionStatusMessage {
+  SK2SubscriptionStatusMessage({required this.state, this.renewalInfo});
+
+  /// The state of the subscription.
+  SK2SubscriptionStateMessage state;
+
+  /// The renewal information, when StoreKit verified it.
+  SK2SubscriptionRenewalInfoMessage? renewalInfo;
+
+  List<Object?> _toList() {
+    return <Object?>[state, renewalInfo];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SK2SubscriptionStatusMessage decode(Object result) {
+    result as List<Object?>;
+    return SK2SubscriptionStatusMessage(
+      state: result[0]! as SK2SubscriptionStateMessage,
+      renewalInfo: result[1] as SK2SubscriptionRenewalInfoMessage?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SK2SubscriptionStatusMessage || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(state, other.state) && _deepEquals(renewalInfo, other.renewalInfo);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SK2SubscriptionStatusMessage(state: $state, renewalInfo: $renewalInfo)';
   }
 }
 
@@ -663,6 +802,7 @@ class SK2TransactionMessage {
     this.receiptData,
     this.error,
     this.jsonRepresentation,
+    this.subscriptionGroupID,
     required this.status,
   });
 
@@ -686,6 +826,9 @@ class SK2TransactionMessage {
 
   String? jsonRepresentation;
 
+  /// The identifier of the subscription group of an auto-renewable subscription.
+  String? subscriptionGroupID;
+
   /// The status of this purchase transaction.
   /// Set by native side to communicate the result state to Dart layer.
   SK2PurchaseStatusMessage status;
@@ -702,6 +845,7 @@ class SK2TransactionMessage {
       receiptData,
       error,
       jsonRepresentation,
+      subscriptionGroupID,
       status,
     ];
   }
@@ -723,7 +867,8 @@ class SK2TransactionMessage {
       receiptData: result[7] as String?,
       error: result[8] as SK2ErrorMessage?,
       jsonRepresentation: result[9] as String?,
-      status: result[10]! as SK2PurchaseStatusMessage,
+      subscriptionGroupID: result[10] as String?,
+      status: result[11]! as SK2PurchaseStatusMessage,
     );
   }
 
@@ -746,6 +891,7 @@ class SK2TransactionMessage {
         _deepEquals(receiptData, other.receiptData) &&
         _deepEquals(error, other.error) &&
         _deepEquals(jsonRepresentation, other.jsonRepresentation) &&
+        _deepEquals(subscriptionGroupID, other.subscriptionGroupID) &&
         _deepEquals(status, other.status);
   }
 
@@ -755,7 +901,7 @@ class SK2TransactionMessage {
 
   @override
   String toString() {
-    return 'SK2TransactionMessage(id: $id, originalId: $originalId, productId: $productId, purchaseDate: $purchaseDate, expirationDate: $expirationDate, purchasedQuantity: $purchasedQuantity, appAccountToken: $appAccountToken, receiptData: $receiptData, error: $error, jsonRepresentation: $jsonRepresentation, status: $status)';
+    return 'SK2TransactionMessage(id: $id, originalId: $originalId, productId: $productId, purchaseDate: $purchaseDate, expirationDate: $expirationDate, purchasedQuantity: $purchasedQuantity, appAccountToken: $appAccountToken, receiptData: $receiptData, error: $error, jsonRepresentation: $jsonRepresentation, subscriptionGroupID: $subscriptionGroupID, status: $status)';
   }
 }
 
@@ -828,41 +974,50 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is SK2SubscriptionPeriodUnitMessage) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is SK2ProductPurchaseResultMessage) {
+    } else if (value is SK2SubscriptionStateMessage) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is SK2PurchaseStatusMessage) {
+    } else if (value is SK2ProductPurchaseResultMessage) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is SK2SubscriptionOfferMessage) {
+    } else if (value is SK2PurchaseStatusMessage) {
       buffer.putUint8(135);
-      writeValue(buffer, value.encode());
-    } else if (value is SK2SubscriptionPeriodMessage) {
+      writeValue(buffer, value.index);
+    } else if (value is SK2SubscriptionOfferMessage) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    } else if (value is SK2SubscriptionInfoMessage) {
+    } else if (value is SK2SubscriptionPeriodMessage) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    } else if (value is SK2ProductMessage) {
+    } else if (value is SK2SubscriptionInfoMessage) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is SK2PriceLocaleMessage) {
+    } else if (value is SK2SubscriptionRenewalInfoMessage) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is SK2SubscriptionOfferSignatureMessage) {
+    } else if (value is SK2SubscriptionStatusMessage) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is SK2SubscriptionOfferPurchaseMessage) {
+    } else if (value is SK2ProductMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is SK2ProductPurchaseOptionsMessage) {
+    } else if (value is SK2PriceLocaleMessage) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is SK2TransactionMessage) {
+    } else if (value is SK2SubscriptionOfferSignatureMessage) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is SK2ErrorMessage) {
+    } else if (value is SK2SubscriptionOfferPurchaseMessage) {
       buffer.putUint8(144);
+      writeValue(buffer, value.encode());
+    } else if (value is SK2ProductPurchaseOptionsMessage) {
+      buffer.putUint8(145);
+      writeValue(buffer, value.encode());
+    } else if (value is SK2TransactionMessage) {
+      buffer.putUint8(146);
+      writeValue(buffer, value.encode());
+    } else if (value is SK2ErrorMessage) {
+      buffer.putUint8(147);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -886,29 +1041,36 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : SK2SubscriptionPeriodUnitMessage.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SK2ProductPurchaseResultMessage.values[value];
+        return value == null ? null : SK2SubscriptionStateMessage.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SK2PurchaseStatusMessage.values[value];
+        return value == null ? null : SK2ProductPurchaseResultMessage.values[value];
       case 135:
-        return SK2SubscriptionOfferMessage.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SK2PurchaseStatusMessage.values[value];
       case 136:
-        return SK2SubscriptionPeriodMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionOfferMessage.decode(readValue(buffer)!);
       case 137:
-        return SK2SubscriptionInfoMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionPeriodMessage.decode(readValue(buffer)!);
       case 138:
-        return SK2ProductMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionInfoMessage.decode(readValue(buffer)!);
       case 139:
-        return SK2PriceLocaleMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionRenewalInfoMessage.decode(readValue(buffer)!);
       case 140:
-        return SK2SubscriptionOfferSignatureMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionStatusMessage.decode(readValue(buffer)!);
       case 141:
-        return SK2SubscriptionOfferPurchaseMessage.decode(readValue(buffer)!);
+        return SK2ProductMessage.decode(readValue(buffer)!);
       case 142:
-        return SK2ProductPurchaseOptionsMessage.decode(readValue(buffer)!);
+        return SK2PriceLocaleMessage.decode(readValue(buffer)!);
       case 143:
-        return SK2TransactionMessage.decode(readValue(buffer)!);
+        return SK2SubscriptionOfferSignatureMessage.decode(readValue(buffer)!);
       case 144:
+        return SK2SubscriptionOfferPurchaseMessage.decode(readValue(buffer)!);
+      case 145:
+        return SK2ProductPurchaseOptionsMessage.decode(readValue(buffer)!);
+      case 146:
+        return SK2TransactionMessage.decode(readValue(buffer)!);
+      case 147:
         return SK2ErrorMessage.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1087,6 +1249,25 @@ class InAppPurchase2API {
       isNullValid: false,
     );
     return (pigeonVar_replyValue! as List<Object?>).cast<SK2TransactionMessage>();
+  }
+
+  Future<List<SK2SubscriptionStatusMessage>> subscriptionStatuses(String groupID) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.in_app_purchase_storekit.InAppPurchase2API.subscriptionStatuses$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[groupID]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<SK2SubscriptionStatusMessage>();
   }
 
   Future<void> finish(int id) async {

@@ -210,7 +210,55 @@ extension Transaction {
       appAccountToken: appAccountToken?.uuidString,
       receiptData: receipt,
       jsonRepresentation: String(decoding: jsonRepresentation, as: UTF8.self),
+      subscriptionGroupID: subscriptionGroupID,
       status: status
     )
+  }
+}
+
+@available(iOS 15.0, macOS 12.0, *)
+extension Product.SubscriptionInfo.RenewalState {
+  /// Returns `nil` for a state this plugin has no message for, so a state added by a later OS
+  /// does not crash the app.
+  var convertToPigeon: SK2SubscriptionStateMessage? {
+    switch self {
+    case .subscribed: return .subscribed
+    case .expired: return .expired
+    case .inBillingRetryPeriod: return .inBillingRetryPeriod
+    case .inGracePeriod: return .inGracePeriod
+    case .revoked: return .revoked
+    default: return nil
+    }
+  }
+}
+
+@available(iOS 15.0, macOS 12.0, *)
+extension Product.SubscriptionInfo.RenewalInfo {
+  var convertToPigeon: SK2SubscriptionRenewalInfoMessage {
+    return SK2SubscriptionRenewalInfoMessage(
+      currentProductID: currentProductID,
+      autoRenewPreference: autoRenewPreference,
+      willAutoRenew: willAutoRenew,
+      renewalDate: renewalDate.map { Int64($0.timeIntervalSince1970 * 1000) },
+      originalTransactionID: Int64(originalTransactionID)
+    )
+  }
+}
+
+@available(iOS 15.0, macOS 12.0, *)
+extension Product.SubscriptionInfo.Status {
+  /// Returns `nil` for a state this plugin has no message for. The renewal info is left out
+  /// when StoreKit could not verify it.
+  var convertToPigeon: SK2SubscriptionStatusMessage? {
+    guard let stateMessage = state.convertToPigeon else {
+      return nil
+    }
+    switch renewalInfo {
+    case .verified(let verifiedRenewalInfo):
+      return SK2SubscriptionStatusMessage(
+        state: stateMessage, renewalInfo: verifiedRenewalInfo.convertToPigeon)
+    case .unverified:
+      return SK2SubscriptionStatusMessage(state: stateMessage, renewalInfo: nil)
+    }
   }
 }

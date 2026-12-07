@@ -76,6 +76,58 @@ class SK2SubscriptionInfoMessage {
   final SK2SubscriptionPeriodMessage subscriptionPeriod;
 }
 
+/// The state of a subscription.
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalstate
+enum SK2SubscriptionStateMessage {
+  subscribed,
+  expired,
+  inBillingRetryPeriod,
+  inGracePeriod,
+  revoked,
+}
+
+/// A Pigeon message class representing a RenewalInfo
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/renewalinfo
+class SK2SubscriptionRenewalInfoMessage {
+  const SK2SubscriptionRenewalInfoMessage({
+    required this.currentProductID,
+    this.autoRenewPreference,
+    required this.willAutoRenew,
+    this.renewalDate,
+    required this.originalTransactionID,
+  });
+
+  /// The product identifier of the subscription the customer currently has.
+  final String currentProductID;
+
+  /// The product identifier of the subscription that renews next. It is the
+  /// current product when the customer has not chosen another product in the
+  /// subscription group, as StoreKitTest reports it, and it can be null.
+  final String? autoRenewPreference;
+
+  /// Whether the subscription renews automatically.
+  final bool willAutoRenew;
+
+  /// The date the subscription renews, in milliseconds since epoch, when the
+  /// OS provides it.
+  final int? renewalDate;
+
+  /// The original transaction identifier of the subscription.
+  final int originalTransactionID;
+}
+
+/// A Pigeon message class representing a Status
+/// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status-swift.struct
+class SK2SubscriptionStatusMessage {
+  const SK2SubscriptionStatusMessage({required this.state, this.renewalInfo});
+
+  /// The state of the subscription.
+  final SK2SubscriptionStateMessage state;
+
+  /// The renewal information, when StoreKit verified it.
+  final SK2SubscriptionRenewalInfoMessage? renewalInfo;
+}
+
 /// A Pigeon message class representing a Product
 /// https://developer.apple.com/documentation/storekit/product
 class SK2ProductMessage {
@@ -182,6 +234,7 @@ class SK2TransactionMessage {
     this.error,
     this.receiptData,
     this.jsonRepresentation,
+    this.subscriptionGroupID,
     required this.status,
   });
   final int id;
@@ -194,6 +247,9 @@ class SK2TransactionMessage {
   final String? receiptData;
   final SK2ErrorMessage? error;
   final String? jsonRepresentation;
+
+  /// The identifier of the subscription group of an auto-renewable subscription.
+  final String? subscriptionGroupID;
 
   /// The status of this purchase transaction.
   /// Set by native side to communicate the result state to Dart layer.
@@ -253,6 +309,10 @@ abstract class InAppPurchase2API {
 
   @async
   List<SK2TransactionMessage> currentEntitlements();
+
+  // https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status(for:)
+  @async
+  List<SK2SubscriptionStatusMessage> subscriptionStatuses(String groupID);
 
   @async
   void finish(int id);

@@ -201,6 +201,38 @@ final class InAppPurchase2PluginTests: XCTestCase {
     await fulfillment(of: [entitlementsExpectation], timeout: purchaseTimeout)
   }
 
+  func testGetSubscriptionStatuses() async throws {
+    // The purchase goes through StoreKitTest, not the plugin: this test is about the statuses.
+    guard #available(iOS 17.0, macOS 14.0, *) else {
+      throw XCTSkip("SKTestSession.buyProduct(identifier:options:) requires iOS 17 or macOS 14.")
+    }
+    let statusesExpectation = self.expectation(
+      description: "Getting subscription statuses should succeed")
+
+    let purchased = try await session.buyProduct(identifier: "subscription_silver")
+    let groupID = try XCTUnwrap(purchased.subscriptionGroupID)
+    let originalID = purchased.originalID
+
+    plugin.subscriptionStatuses(groupID: groupID) { result in
+      switch result {
+      case .success(let statuses):
+        XCTAssertEqual(statuses.count, 1)
+        XCTAssertEqual(statuses.first?.state, .subscribed)
+        XCTAssertEqual(statuses.first?.renewalInfo?.currentProductID, "subscription_silver")
+        XCTAssertEqual(statuses.first?.renewalInfo?.willAutoRenew, true)
+        XCTAssertEqual(
+          statuses.first?.renewalInfo?.autoRenewPreference, "subscription_silver")
+        XCTAssertNotNil(statuses.first?.renewalInfo?.renewalDate)
+        XCTAssertEqual(statuses.first?.renewalInfo?.originalTransactionID, Int64(originalID))
+        statusesExpectation.fulfill()
+      case .failure(let error):
+        XCTFail("Getting subscription statuses should NOT fail. Failed with \(error)")
+        statusesExpectation.fulfill()
+      }
+    }
+    await fulfillment(of: [statusesExpectation], timeout: purchaseTimeout)
+  }
+
   func testGetDiscountedProducts() async throws {
     let expectation = self.expectation(description: "products successfully fetched")
 

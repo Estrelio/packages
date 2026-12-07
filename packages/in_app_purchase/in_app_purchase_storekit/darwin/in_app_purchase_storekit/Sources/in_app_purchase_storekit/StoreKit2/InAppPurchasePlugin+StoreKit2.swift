@@ -305,6 +305,29 @@ extension InAppPurchasePlugin: InAppPurchase2API {
     }
   }
 
+  /// Wrapper method around StoreKit2's Product.SubscriptionInfo.status(for:) method
+  /// https://developer.apple.com/documentation/storekit/product/subscriptioninfo/status(for:)
+  /// Returns the status of each subscription in one subscription group. A status whose renewal
+  /// info StoreKit could not verify is returned without renewal info.
+  func subscriptionStatuses(
+    groupID: String,
+    completion: @escaping (Result<[SK2SubscriptionStatusMessage], Error>) -> Void
+  ) {
+    Task {
+      do {
+        let statuses = try await Product.SubscriptionInfo.status(for: groupID)
+        completion(.success(statuses.compactMap { $0.convertToPigeon }))
+      } catch {
+        completion(
+          .failure(
+            PigeonError(
+              code: "storekit2_subscription_statuses_error",
+              message: error.localizedDescription,
+              details: "Subscription group ID: \(groupID), Error: \(error)")))
+      }
+    }
+  }
+
   func restorePurchases(completion: @escaping (Result<Void, Error>) -> Void) {
     Task { [weak self] in
       guard let self = self else { return }

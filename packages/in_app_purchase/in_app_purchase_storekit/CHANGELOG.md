@@ -1,3 +1,14 @@
+## 0.4.17 (Estrelio fork)
+
+* Adds `SK2SubscriptionInfo.status(subscriptionGroupID)`, which wraps
+  `Product.SubscriptionInfo.status(for:)` and returns `SK2SubscriptionStatus` values: the
+  `SK2SubscriptionState` and the `SK2SubscriptionRenewalInfo` (current product, auto-renew
+  preference, `willAutoRenew`, renewal date and original transaction ID) when StoreKit verified it.
+  Upstream 0.4.17 does not expose renewal info.
+* Fills `SK2Transaction.subscriptionGroupID`, which upstream 0.4.17 declares but never sets, so the
+  group of a transaction from `SK2Transaction.currentEntitlements()` can be passed to
+  `SK2SubscriptionInfo.status`.
+
 ## 0.4.17
 
 * Uses `Product.purchase(confirmIn:options:)` for StoreKit 2 purchases when a view controller,

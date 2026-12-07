@@ -329,6 +329,10 @@ class FakeStoreKit2Platform implements InAppPurchase2API {
   Map<String, Set<String>> eligibleWinBackOffers = <String, Set<String>>{};
   Map<String, bool> eligibleIntroductoryOffers = <String, bool>{};
   int showManageSubscriptionsCallCount = 0;
+  Map<String, List<SK2SubscriptionStatusMessage>> subscriptionStatusesByGroup =
+      <String, List<SK2SubscriptionStatusMessage>>{};
+  List<String> requestedSubscriptionGroupIDs = <String>[];
+  PlatformException? subscriptionStatusesException;
 
   /// Simulates purchase result for testing non-success scenarios.
   /// Set to userCancelled, pending, or unverified to test those cases.
@@ -353,6 +357,9 @@ class FakeStoreKit2Platform implements InAppPurchase2API {
     eligibleIntroductoryOffers = <String, bool>{};
     simulatedPurchaseResult = SK2ProductPurchaseResultMessage.success;
     showManageSubscriptionsCallCount = 0;
+    subscriptionStatusesByGroup = <String, List<SK2SubscriptionStatusMessage>>{};
+    requestedSubscriptionGroupIDs = <String>[];
+    subscriptionStatusesException = null;
     transactionsList = <SK2TransactionMessage>[
       SK2TransactionMessage(
         id: 123,
@@ -581,6 +588,15 @@ class FakeStoreKit2Platform implements InAppPurchase2API {
   @override
   Future<void> showManageSubscriptions() async {
     showManageSubscriptionsCallCount++;
+  }
+
+  @override
+  Future<List<SK2SubscriptionStatusMessage>> subscriptionStatuses(String groupID) async {
+    requestedSubscriptionGroupIDs.add(groupID);
+    if (subscriptionStatusesException != null) {
+      throw subscriptionStatusesException!;
+    }
+    return subscriptionStatusesByGroup[groupID] ?? <SK2SubscriptionStatusMessage>[];
   }
 }
 
